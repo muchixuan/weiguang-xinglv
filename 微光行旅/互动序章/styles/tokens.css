@@ -1,0 +1,67 @@
+/* 设计令牌 —— 自然有机 · 羊皮纸绘本 · 固定横版游戏窗口
+   主色 60% 暖米羊皮纸 / 辅助 30% 墨蓝灰对话框 / 强调 10% 掌心暖金 */
+:root {
+  /* 语义颜色 */
+  --color-bg: #ede0c8;
+  --color-bg-deep: #dcc9a6;
+  --color-paper: #f8f0de;
+  --color-ink: #26303a;
+  --color-ink-soft: #55606a;
+  --color-muted: #7b7468;
+  --color-accent: #c98c22;
+  --color-glow: #f6d488;
+  --color-line: rgba(38, 48, 58, 0.18);
+  --color-gold-line: rgba(201, 140, 34, 0.46);
+
+  /* 游戏窗口外部环境（深环境底，衬托固定窗口） */
+  --color-env: #1a1d22;
+  --color-env-2: #0e1013;
+  --color-dialog: rgba(30, 38, 46, 0.95);
+  --color-dialog-line: rgba(246, 212, 136, 0.28);
+
+  /* 字体：全站统一使用站酷快乐体（ZCOOL KuaiLe） */
+  --font-display: "ZCOOL KuaiLe", "站酷快乐体", "Microsoft YaHei", sans-serif;
+  --font-body: "ZCOOL KuaiLe", "站酷快乐体", "Microsoft YaHei", sans-serif;
+
+  /* 模块化字阶 1.25 */
+  --step--1: 0.8rem;
+  --step-0: 1rem;
+  --step-1: 1.25rem;
+  --step-2: 1.563rem;
+  --step-3: 1.953rem;
+  --step-4: 2.441rem;
+  --step-5: 3.052rem;
+  --step-6: 4.768rem;
+  --step-7: 6.104rem;
+
+  /* 间距梯度 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 40px;
+  --space-6: 64px;
+  --space-7: 96px;
+  --space-8: 144px;
+
+  /* 固定游戏窗口尺寸：锁定不可调 */
+  --game-w: 1280px;
+  --game-h: 720px;
+  --hud-h: 64px;
+  --dialogue-h: 216px;
+
+  /* 圆角与阴影：阴影带环境色而非纯黑 */
+  --radius-sm: 2px;
+  --radius-md: 6px;
+  --radius-lg: 14px;
+  --shadow-1: 0 2px 8px rgba(74, 55, 24, 0.1);
+  --shadow-2: 0 8px 28px rgba(74, 55, 24, 0.16);
+  --shadow-3: 0 24px 64px rgba(74, 55, 24, 0.24);
+  --shadow-game: 0 32px 90px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(246, 212, 136, 0.16);
+
+  /* 动效 */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 160ms;
+  --dur-base: 320ms;
+  --dur-slow: 720ms;
+}

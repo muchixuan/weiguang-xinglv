@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="《微光行旅》游戏序章——固定尺寸横版游戏窗口，七幕记忆，逐字展开。">
+  <title>微光行旅 · 序章</title>
+  <!-- 字体：站酷快乐体（ZCOOL KuaiLe）已 base64 内联，零请求、离线可用、首屏即生效 -->
+  <link rel="stylesheet" href="styles/font-zcool.css">
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/components.css">
+<style>body.entering-forest{opacity:0;transition:opacity .7s ease} html{background:#050912}</style></head>
+<body>
+  <!-- 固定尺寸游戏窗口：舞台锁定 1280×720，不随浏览器窗口缩放 -->
+  <div class="viewport">
+    <main class="game is-cover" id="game" aria-label="微光行旅 序章游戏窗口">
+      <svg class="sr-only" aria-hidden="true" focusable="false">
+        <symbol id="star4" viewBox="0 0 100 100">
+          <path fill="currentColor" d="M50 0C52 30 70 48 100 50 70 52 52 70 50 100 48 70 30 52 0 50 30 48 48 30 50 0Z"/>
+        </symbol>
+      </svg>
+
+      <!-- 顶部常驻 HUD -->
+      <header class="hud">
+        <div class="hud__brand">
+          <span class="hud__mark" aria-hidden="true">✦</span>
+          <span class="hud__name">微光行旅</span>
+          <span class="hud__tag">A PROLOGUE</span>
+        </div>
+        <p class="hud__chapter" id="hudChapter">序章 · 封面</p>
+        <nav class="hud__progress" id="hudProgress" aria-label="章节进度"></nav>
+        <button class="hud__icon" id="fullscreenBtn" type="button" aria-label="切换全屏" title="全屏">⛶</button>
+      </header>
+
+      <!-- 画面舞台 -->
+      <div class="stage" id="stage">
+        <div class="stage__bg" id="stageBg" aria-hidden="true"></div>
+        <svg class="corner corner--tl" aria-hidden="true"><use href="#star4"/></svg>
+        <svg class="corner corner--tr" aria-hidden="true"><use href="#star4"/></svg>
+        <svg class="corner corner--bl" aria-hidden="true"><use href="#star4"/></svg>
+        <svg class="corner corner--br" aria-hidden="true"><use href="#star4"/></svg>
+        <div class="stage__wisp" id="stageWisp" aria-hidden="true"></div>
+
+        <!-- 0 封面：上半部分保持原样，底部对话条在封面态隐藏 -->
+        <section class="scene scene--cover is-active" data-scene="0" aria-label="封面 微光行旅">
+          <div class="cover-art">
+            <p class="cover-art__eyebrow">A JOURNEY THROUGH THE MIST</p>
+            <h1 class="cover-art__title">微光行旅</h1>
+            <div class="cover-art__rule" aria-hidden="true"><span>✦</span></div>
+            <p class="cover-art__sub">执念成雾，记忆成星。<br>请以掌心微光，引路人归。</p>
+            <button class="cover-enter" id="coverEnter" type="button">开始序章</button>
+          </div>
+          <div class="cover-sparkles" aria-hidden="true"></div>
+          <p class="cover-seal" aria-hidden="true">SEVEN MEMORIES<br>ONE LIGHT</p>
+        </section>
+
+        <!-- 1 执念生雾 -->
+        <section class="scene" data-scene="1" aria-label="第一幕 执念生雾">
+          <button class="card" type="button" data-video="assets/s1.mp4" data-title="执念生雾" aria-label="全屏观看 执念生雾 影像">
+            <img src="assets/styled-01.png" alt="灰雾从天边滋生，蔓延过空灵秘境的水面与浮岛，微光粒子浮沉">
+            <span class="card__play" aria-hidden="true">▶ 观看影像</span>
+          </button>
+        </section>
+
+        <!-- 2 记忆碎裂 -->
+        <section class="scene" data-scene="2" aria-label="第二幕 记忆碎裂">
+          <button class="card" type="button" data-video="assets/s2.mp4" data-title="记忆碎裂" aria-label="全屏观看 记忆碎裂 影像">
+            <img src="assets/styled-02.png" alt="灰雾翻涌中，无数撕裂卷曲的半透明记忆鳞页悬浮，真假光斑明灭">
+            <span class="card__play" aria-hidden="true">▶ 观看影像</span>
+          </button>
+        </section>
+
+        <!-- 3 困于自我 -->
+        <section class="scene" data-scene="3" aria-label="第三幕 困于自我">
+          <button class="card" type="button" data-video="assets/s3.mp4" data-title="困于自我" aria-label="全屏观看 困于自我 影像">
+            <img src="assets/styled-03.png" alt="浓雾深处，守忆者剪影静静伫立，身形被大雾半掩，四周破碎鳞页微光漂浮">
+            <span class="card__play" aria-hidden="true">▶ 观看影像</span>
+          </button>
+        </section>
+
+        <!-- 4 引光者（画片位直接播放影像） -->
+        <section class="scene" data-scene="4" aria-label="第四幕 引光者">
+          <button class="card" type="button" data-video="assets/s4.mp4" data-title="引光者" aria-label="全屏观看 引光者 影像">
+            <video src="assets/s4.mp4" poster="assets/styled-04.png" muted loop playsinline preload="metadata" aria-label="引光者静立于浓雾中，掌心微光摇曳"></video>
+            <span class="card__play" aria-hidden="true">▶ 观看影像</span>
+          </button>
+        </section>
+
+        <!-- 5 雾中寻忆 -->
+        <section class="scene" data-scene="5" aria-label="第五幕 雾中寻忆">
+          <button class="card" type="button" data-video="assets/s5.mp4" data-title="雾中寻忆" aria-label="全屏观看 雾中寻忆 影像">
+            <img src="assets/styled-05.png" alt="茫茫大雾中，引光者缓步靠近雾深处一处稳定光点，虚假光斑漂浮">
+            <span class="card__play" aria-hidden="true">▶ 观看影像</span>
+          </button>
+        </section>
+
+        <!-- 6 拼凑真相 -->
+        <section class="scene" data-scene="6" aria-label="第六幕 拼凑真相">
+          <button class="card" type="button" data-video="assets/s6.mp4" data-title="拼凑真相" aria-label="全屏观看 拼凑真相 影像">
+            <img src="assets/styled-06.png" alt="素净记忆石台上方，几张记忆鳞页悬浮等待排布，浓雾环绕">
+            <span class="card__play" aria-hidden="true">▶ 观看影像</span>
+          </button>
+        </section>
+
+        <!-- 7 和解新生（画片位直接播放影像） -->
+        <section class="scene" data-scene="7" aria-label="第七幕 和解新生">
+          <button class="card" type="button" data-video="assets/s7.mp4" data-title="和解新生" aria-label="全屏观看 和解新生 影像">
+            <video src="assets/s7.mp4" poster="assets/styled-07.png" muted loop playsinline preload="metadata" aria-label="石台上鳞页连成光链，大雾消散，微光铺满通透秘境"></video>
+            <span class="card__play" aria-hidden="true">▶ 观看影像</span>
+          </button>
+        </section>
+
+        <!-- 8 尾声 -->
+        <section class="scene scene--finale" data-scene="8" aria-label="尾声">
+          <div class="finale-art">
+            <p class="finale-art__eyebrow">The End of Prologue</p>
+            <h2 class="finale-art__title">你，就是引光者</h2>
+            <div class="finale-art__rule" aria-hidden="true"><span>✦</span></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 底部对话框（视觉小说式） -->
+      <footer class="dialogue" id="dialogue">
+        <div class="dialogue__body">
+          <div class="dialogue__meta">
+            <span class="dialogue__name" id="dialogueName">序章</span>
+            <span class="dialogue__chapter" id="dialogueChapter">封面</span>
+          </div>
+          <p class="dialogue__text" id="dialogueText" aria-live="polite"></p>
+        </div>
+        <button class="dialogue__next" id="nextBtn" type="button">
+          <span id="nextLabel">开始</span>
+          <span class="dialogue__arrow" aria-hidden="true">▸</span>
+        </button>
+      </footer>
+    </main>
+  </div>
+
+  <!-- 影像灯箱 -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightboxCaption">
+    <button class="lightbox__close" id="lightboxClose" type="button" aria-label="关闭影像">✕</button>
+    <div class="lightbox__inner">
+      <video id="lightboxVideo" controls playsinline preload="none"></video>
+      <p class="lightbox__caption" id="lightboxCaption"></p>
+    </div>
+  </div>
+
+  <!-- 封面入口面板：幕次选择 / 影像回廊 -->
+  <div class="menu-overlay" id="menuOverlay" role="dialog" aria-modal="true" aria-labelledby="menuTitle" aria-hidden="true">
+    <div class="menu-panel">
+      <header class="menu-panel__head">
+        <div>
+          <p class="menu-panel__eyebrow">微光行旅 · 序章</p>
+          <h2 class="menu-panel__title" id="menuTitle">幕次选择</h2>
+        </div>
+        <button class="menu-panel__close" id="menuClose" type="button" aria-label="关闭面板">✕</button>
+      </header>
+      <nav class="menu-tabs" aria-label="入口切换">
+        <button class="menu-tab is-active" type="button" data-tab="chapters" aria-selected="true">幕次选择</button>
+        <button class="menu-tab" type="button" data-tab="gallery" aria-selected="false">影像回廊</button>
+      </nav>
+      <div class="menu-view is-active" id="chaptersView" data-view="chapters"></div>
+      <div class="menu-view" id="galleryView" data-view="gallery"></div>
+    </div>
+  </div>
+
+  <div class="flash" id="flash" aria-hidden="true"></div>
+
+  <script src="scripts/main.js"></script>
+</body>
+</html>
