@@ -470,11 +470,18 @@ body.in-vision #hud{visibility:hidden}
 #pauseMenu h2{margin:0 0 16px}
 #pauseMenu button{display:block;width:100%;padding:9px;margin-top:8px;font:inherit;color:inherit;
   background:#25364d;border:1px solid #63748d;border-radius:8px}
+#forestHandoff{position:fixed;inset:0;z-index:79;display:grid;place-items:center;
+  background:#050912;color:#e6d6b4;text-align:center;font-family:var(--game-font);
+  font-size:clamp(18px,3vw,32px);letter-spacing:.14em}
+#forestHandoff[hidden]{display:none}
+#forestHandoff span{animation:forestHandoffText 1.8s ease both}
+@keyframes forestHandoffText{0%,100%{opacity:0}35%,66%{opacity:1}}
 </style>
 </head>
 <body class="is-cover">
 
 <canvas id="stage"></canvas>
+<div id="forestHandoff" hidden><span>微光落下，雾林深处传来石门的回响。</span></div>
 <dialog id="pauseMenu" aria-labelledby="pauseTitle">
   <h2 id="pauseTitle">旅途暂停</h2>
   <button id="pauseResume" type="button">继续游戏</button>
@@ -673,7 +680,7 @@ const player = {
 };
 
 /* ---------------- 世界常量 ---------------- */
-const WORLD_W = 7200;
+const WORLD_W = 9620;
 const maxWick=3;
 const wick={hp:maxWick,guard:0,recover:0,checkpoint:null,hit:0};
 const POI = { start: 760, warden: 1208, heart: 5250 };
@@ -773,8 +780,6 @@ const beamImpact=.105;
 const beamChargeTime=.80;
 const beamVisualImpact=.43;
 const beamReach=182;
-const runCycleArt=new Image();
-runCycleArt.src='./微光行旅/主角疾跑六帧.png';
 const actionArt = new Image();
 actionArt.src = './微光行旅/头撞与疾跑.png';
 const runJumpArt = new Image();
@@ -1781,19 +1786,6 @@ function drawActionPose(index, sceneScale, direction){
   ctx.restore();
   return true;
 }
-function drawRunCycle(s){
-  if(!runCycleArt.naturalWidth) return false;
-  const frame=Math.floor(player.walk*6)%6;
-  const unit=86*s/395;
-  const cell=512;
-  const anchor=[260,246,240,259,246,240][frame];
-  ctx.save();
-  ctx.scale(player.dir,1);
-  ctx.drawImage(runCycleArt,(frame%3)*cell,Math.floor(frame/3)*cell,cell,cell,
-    -anchor*unit,-442*unit,cell*unit,cell*unit);
-  ctx.restore();
-  return true;
-}
 function drawRunningJump(s,opacity){
   if(!runJumpArt.complete || !runJumpArt.naturalWidth) return false;
   const scale=.115*s;
@@ -2034,7 +2026,7 @@ function drawHeroArt(s, idleFacing=player.dir){
     const frame=strike.elapsed<.12 || strike.elapsed>.33?0:1;
     if(drawActionPose(frame,s,strike.dir)) return true;
   }else if(player.running && !player.height && !player.turn && !player.land && !strike){
-    if(drawRunCycle(s) || drawActionPose(2+Math.floor(player.walk*2),s,player.dir)) return true;
+    if(drawActionPose(2+Math.floor(player.walk*2),s,player.dir)) return true;
   }
   if(!heroPose.complete || !heroPose.naturalWidth) return false;
   const airborne=player.height>0;
@@ -2971,6 +2963,208 @@ function leaveVision(){
 }
 $('#visionExit').addEventListener('click',leaveVision);
 
+const forestEncounterArt=['独眼怪-动作','花灵-倒地暗化','幽林-密树','烛-受击'].map(name=>{
+  const art=new Image();
+  art.src='./微光行旅/'+name+'.png';
+  return art;
+});
+const monsterMaxHp=9;
+const flowerRestX=7222;
+const encounter={revived:false,revival:0,phase:'waiting',time:0,monster:7070,flower:7180,dir:1,hp:monsterMaxHp,attack:-1,hit:0,heroHit:0,cooldown:0};
+const encounterEntry=BRIDGE_X1+360;
+
+function forestFrame(art,cols,rows,frame,x,y,height,dir=1,alpha=1){
+  if(!art.naturalWidth) return;
+  const cw=art.naturalWidth/cols,ch=art.naturalHeight/rows;
+  const width=height*cw/ch;
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(dir,1);
+  ctx.globalAlpha*=alpha;
+  ctx.drawImage(art,(frame%cols)*cw,Math.floor(frame/cols)*ch,cw,ch,-width/2,-height*.91,width,height);
+  ctx.restore();
+}
+
+function drawDenseForest(camX){
+  const trees=forestEncounterArt[2];
+  if(!trees.naturalWidth) return;
+  const height=H*.68, width=height*trees.naturalWidth/trees.naturalHeight;
+  for(const worldX of [6510,6920,7540,8050]){
+    const x=worldX-camX;
+    if(x+width/2<0 || x-width/2>W) continue;
+    ctx.save();
+    ctx.globalAlpha=.62;
+    ctx.drawImage(trees,x-width/2,groundAt(worldX)-height*.92,width,height);
+    ctx.restore();
+  }
+}
+
+const flowerCrops=[[38,37,380,555],[492,70,418,544],[990,345,528,279],[1610,337,532,278]];
+function drawFlowerFrame(frame,x,y,scale,alpha=1){
+  const art=forestEncounterArt[1];
+  if(!art.naturalWidth || alpha<=0) return;
+  const [sx,sy,sw,sh]=flowerCrops[frame];
+  const unit=scale*.175;
+  ctx.save();
+  ctx.globalAlpha*=alpha;
+  ctx.drawImage(art,sx,sy,sw,sh,x-sw*unit/2,y-sh*unit,sw*unit,sh*unit);
+  ctx.restore();
+}
+
+const villageBuildings=[
+  [7680,'01-矮石屋.png',218,[56,106,1430,804],[[920,605,132,128]]],
+  [8050,'02-双层石屋.png',300,[107,103,871,1220],[[320,570,130,136],[633,570,130,136]]],
+  [8510,'03-石砌工坊.png',254,[78,74,1618,749],[[810,345,140,39],[1327,571,111,103]]],
+  [9030,'04-石制瞭望塔.png',407,[109,104,806,1344],[[391,484,43,103],[567,483,43,104]]]
+].map(([x,name,height,crop,windows])=>{
+  const art=new Image();
+  art.src='./微光行旅/雾林小镇素材/'+name;
+  return {x,height,crop,windows,art};
+});
+function drawQuietVillage(camX){
+  for(const {x,height,crop,windows,art} of villageBuildings){
+    if(!art.naturalWidth) continue;
+    const [sx,sy,sw,sh]=crop;
+    const unit=height*H/820/sh;
+    const w=sw*unit,h=sh*unit;
+    const left=x-camX-w/2, top=groundAt(x)-h+2;
+    if(left>W || left+w<0) continue;
+    ctx.save();
+    ctx.drawImage(art,sx,sy,sw,sh,left,top,w,h);
+    ctx.filter='grayscale(.82) brightness(.24)';
+    for(const [wx,wy,ww,wh] of windows){
+      ctx.drawImage(art,wx,wy,ww,wh,left+(wx-sx)*unit,top+(wy-sy)*unit,ww*unit,wh*unit);
+    }
+    ctx.restore();
+  }
+}
+function talkFlower(){
+  openDialog('花灵',[
+    '我听见有人在叫我……是你把灯芯分给了我？',
+    '前面就是我们住的石屋。雾来了以后，窗里的灯一盏接一盏地熄了。',
+    '我还走不远。你若要进镇，就沿石路往前走，瞭望塔在尽头。'
+  ]);
+}
+function reviveFlower(){
+  if(encounter.phase!=='cleared' || encounter.revived) return;
+  if(wick.hp<1){ showCaption('灯芯已经耗尽。',2200); return; }
+  wick.hp--;
+  encounter.revived=true;
+  encounter.revival=0;
+  burst(flowerRestX,groundAt(flowerRestX)-32,GLOW.gold,24,104,34);
+  Sfx.chime();
+  setObjective('沿着石路进入熄灯的小镇。');
+}
+
+function drawForestEncounter(camX){
+  if(encounter.phase==='waiting') return;
+  const scale=H/820, t=encounter.time;
+  const flowerX=encounter.flower+(encounter.phase==='intro'?smoothstep(2.4,3,t)*42:42);
+  const flowerY=groundAt(flowerX);
+  if(encounter.revived){
+    const rise=smoothstep(.25,.82,encounter.revival);
+    const light=smoothstep(0,.42,encounter.revival);
+    drawFlowerFrame(3,flowerX-camX,flowerY,scale,1-light);
+    drawFlowerFrame(2,flowerX-camX,flowerY,scale,light*(1-rise));
+    drawFlowerFrame(0,flowerX-camX,flowerY,scale,rise);
+  }else if(encounter.phase==='intro' && t<2.95){
+    drawFlowerFrame(t>=2.4?1:0,flowerX-camX,flowerY,scale);
+  }else{
+    const dark=encounter.phase==='intro'?smoothstep(3.05,4.55,t):1;
+    drawFlowerFrame(2,flowerX-camX,flowerY,scale,1-dark);
+    drawFlowerFrame(3,flowerX-camX,flowerY,scale,dark);
+  }
+  if(encounter.phase==='cleared') return;
+  const phase=encounter.attack;
+  const frame=encounter.hit>0?3:phase>=0?4+Math.min(3,Math.floor(phase*4)):Math.floor(State.time*6)%3;
+  const mx=encounter.monster-camX;
+  const my=groundAt(encounter.monster)-8*scale;
+  if(phase>=0 && phase<.48){
+    ctx.strokeStyle='rgba(255,185,102,.66)';
+    ctx.beginPath();ctx.ellipse(mx,my,28*scale,6*scale,0,0,TAU);ctx.stroke();
+  }
+  forestFrame(forestEncounterArt[0],4,2,frame,mx,my,105*scale,encounter.dir);
+}
+
+function updateForestEncounter(dt){
+  const e=encounter;
+  if(e.revived && e.revival<1){
+    const next=e.revival+dt;
+    e.revival=Math.min(next,1);
+    if(e.revival===1) talkFlower();
+  }
+  e.hit=Math.max(0,e.hit-dt);
+  e.heroHit=Math.max(0,e.heroHit-dt);
+  if(e.phase==='waiting' && State.wovenP>=1 && player.x>=encounterEntry){
+    e.phase='intro';
+    e.time=0;
+    strike=null;
+    keys.clear();
+    hidePrompt();
+    Object.assign(player,{vx:0,vy:0,height:0,moving:false,running:false});
+  }
+  if(e.phase==='intro'){
+    e.time+=dt;
+    const focus=smoothstep(.6,1.65,e.time)*(1-smoothstep(4.45,5.65,e.time));
+    const target=clamp(e.flower-W*.58,0,Math.max(0,WORLD_W-W));
+    State.camX=lerp(camTargetFollow(),target,focus);
+    e.attack=e.time>=1.65 && e.time<2.68?e.time-1.65:-1;
+    e.monster=lerp(7070,7160,smoothstep(2.12,2.43,e.time));
+    if(e.time>=5.7){
+      e.phase='fight';e.attack=-1;e.cooldown=.65;
+      keys.clear();
+      setObjective('击退独眼怪。');
+    }
+    return true;
+  }
+  if(e.phase!=='fight') return false;
+  const gap=player.x-e.monster;
+  e.cooldown=Math.max(0,e.cooldown-dt);
+  if(e.attack<0 && !e.hit){
+    if(Math.abs(gap)>4) e.dir=Math.sign(gap);
+    if(Math.abs(gap)<125 && !e.cooldown) e.attack=0;
+    else if(Math.abs(gap)>84) e.monster+=e.dir*96*dt;
+  }else if(e.attack>=0){
+    const before=e.attack;
+    e.attack+=dt;
+    if(e.attack>=.45 && e.attack<.65) e.monster+=e.dir*285*dt;
+    if(before<.57 && e.attack>=.57 && Math.abs(player.x-e.monster)<78 && player.height<38 && !wick.guard){
+      wick.hp--;
+      wick.guard=.9;
+      wick.hit=.28;
+      e.heroHit=.30;
+      strike=null;
+      player.vx=-e.dir*95;
+      State.shake=4;
+      Sfx.thud();
+      if(wick.hp<=0){
+        Object.assign(player,{x:encounterEntry,vx:0,vy:0,height:0});
+        wick.hp=maxWick;
+        e.monster=7070;e.hp=monsterMaxHp;e.attack=-1;e.cooldown=.8;
+      }
+    }
+    if(e.attack>.95){e.attack=-1;e.cooldown=.65;}
+  }
+  e.monster=clamp(e.monster,encounterEntry+70,WORLD_W-70);
+  return false;
+}
+function hitForestMonster(reach,direction,kind){
+  const e=encounter;
+  const gap=(e.monster-player.x)*direction;
+  if(e.phase!=='fight' || gap<0 || gap>reach+34 || player.height>80) return;
+  e.hp-=kind==='beam'?2:1;
+  e.hit=.22;
+  e.attack=-1;
+  e.cooldown=.5;
+  e.monster=clamp(e.monster+direction*23,encounterEntry+70,WORLD_W-70);
+  burst(e.monster,groundAt(e.monster)-45,GLOW.gold,14,90,30);
+  if(e.hp<=0){
+    e.phase='cleared';
+    showCaption('独眼怪退入雾中。花灵身上的微光还没有回来。',3400);
+    setObjective('靠近花灵，用一格灯芯唤醒它。');
+  }
+}
+
 function render(){
   const camX = State.camX;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -3005,6 +3199,7 @@ function render(){
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
+  if(player.x>=BRIDGE_X1) drawDenseForest(camX);
   drawEntranceTemple(camX);
   drawBridgeApproach(camX);
 
@@ -3013,8 +3208,10 @@ function render(){
   drawRetreatRoots(camX);
   drawBridge(camX);
   drawRuinProps(camX);
+  drawQuietVillage(camX);
 
   drawOpeningGate(camX);
+  drawForestEncounter(camX);
   ctx.save();
   if(entrance){
     const edge=openingGateX-camX;
@@ -3023,7 +3220,10 @@ function render(){
     ctx.clip();
     ctx.globalAlpha=clamp((entrance.elapsed-entranceWalkAt)/.39,0,1);
   }
-  drawPlayer();
+  if(encounter.heroHit>0 && forestEncounterArt[3].naturalWidth){
+    const hitFrame=Math.min(2,Math.floor((.30-encounter.heroHit)*10));
+    forestFrame(forestEncounterArt[3],3,1,hitFrame,player.x-camX,groundAt(player.x)-player.height*H/820,102*H/820,player.dir);
+  } else drawPlayer();
   ctx.restore();
   drawOpeningCliff(camX);
   drawDarkness(Math.max(forestBlend,interiorBlend*.8));
@@ -3046,6 +3246,10 @@ function render(){
   ctx.fillStyle = tg;
   ctx.fillRect(0, 0, W, H * .22);
 
+  if(encounter.phase==='intro'){
+    ctx.fillStyle='rgba(6,11,20,'+(1-smoothstep(.16,.95,encounter.time))+')';
+    ctx.fillRect(0,0,W,H);
+  }
   if(wick.hit>0 && !reduceMotion.matches){
     const dim=ctx.createRadialGradient(W*.5,H*.5,H*.22,W*.5,H*.5,Math.max(W,H)*.72);
     dim.addColorStop(0,'rgba(53,29,79,0)');
@@ -3059,58 +3263,131 @@ function render(){
 }
 
 /* ---------------- 音效（程序合成） ---------------- */
-const Sfx = {
-  ctx: null, master: null, on: true,
+const soundscapes={
+  menu:{chords:[[50,57,64],[46,53,60]],beat:1.5,air:330,noise:.018},
+  forest:{chords:[[50,57,65],[46,53,62],[48,55,64],[45,52,60]],beat:1.22,air:580,noise:.036},
+  sea:{chords:[[45,52,60],[41,48,57],[43,50,58],[45,52,62]],beat:1.08,air:730,noise:.15},
+  dawn:{chords:[[48,55,64],[53,60,69],[45,52,64],[55,62,67]],beat:1.35,air:460,noise:.045},
+  fight:{chords:[[38,45,50],[39,46,53],[36,43,48],[38,45,53]],beat:.47,air:440,noise:.041},
+  village:{chords:[[48,55,64],[45,52,60],[41,48,57],[43,50,62]],beat:1.45,air:380,noise:.024}
+};
+const Sfx={
+  ctx:null,on:true,scene:'',beat:0,nextBeat:0,nextStep:0,
   init(){
-    if (this.ctx) return;
+    if(this.ctx){
+      if(this.ctx.state==='suspended') this.ctx.resume().catch(()=>{});
+      return;
+    }
+    const Audio=window.AudioContext||window.webkitAudioContext;
+    if(!Audio) return;
     try{
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      this.ctx = new AC();
-      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
-      this.master = this.ctx.createGain();
-      this.master.gain.value = this.on ? .17 : 0;
-      this.master.connect(this.ctx.destination);
-      this.ambient();
-    }catch(e){ /* 静默降级 */ }
+      const c=this.ctx=new Audio();
+      c.resume().catch(()=>{});
+      this.master=c.createGain();
+      this.master.gain.value=this.on?.38:0;
+      this.master.connect(c.destination);
+      this.music=c.createGain();
+      this.music.gain.value=.50;
+      this.music.connect(this.master);
+      this.noise=c.createBuffer(1,c.sampleRate*3,c.sampleRate);
+      const samples=this.noise.getChannelData(0);
+      for(let i=0;i<samples.length;i++) samples[i]=Math.random()*2-1;
+      const wind=c.createBufferSource();
+      wind.buffer=this.noise;
+      wind.loop=true;
+      this.windFilter=c.createBiquadFilter();
+      this.windFilter.type='lowpass';
+      this.windGain=c.createGain();
+      this.windGain.gain.value=0;
+      wind.connect(this.windFilter).connect(this.windGain).connect(this.master);
+      wind.start();
+    }catch{ this.ctx=null; }
   },
-  ambient(){
-    const c = this.ctx; if (!c) return;
-    const bus = c.createGain(); bus.gain.value = .05;
-    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 360;
-    bus.connect(lp); lp.connect(this.master);
-    [55, 82.41, 110].forEach((f, i) => {
-      const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.detune.value = (i - 1) * 6;
-      const g = c.createGain(); g.gain.value = .5 / (i + 1.6);
-      o.connect(g); g.connect(bus); o.start();
-    });
-    const lfo = c.createOscillator(); lfo.frequency.value = .05;
-    const lg = c.createGain(); lg.gain.value = 110;
-    lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
+  tone(freq,duration,type='sine',volume=.12,slide=0,when=this.ctx?.currentTime,bus=this.master){
+    if(!this.ctx||!this.on) return;
+    const c=this.ctx,o=c.createOscillator(),gain=c.createGain();
+    o.type=type;
+    o.frequency.setValueAtTime(freq,when);
+    if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(30,slide),when+duration);
+    gain.gain.setValueAtTime(.0001,when);
+    gain.gain.linearRampToValueAtTime(volume,when+Math.min(duration*.25,.13));
+    gain.gain.exponentialRampToValueAtTime(.0001,when+duration);
+    o.connect(gain).connect(bus);
+    o.start(when);
+    o.stop(when+duration+.02);
   },
-  tone(freq, dur, type, vol, slide){
-    if (!this.ctx || !this.on) return;
-    const c = this.ctx, t = c.currentTime;
-    const o = c.createOscillator(); o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
-    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, slide), t + dur);
-    const g = c.createGain();
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(vol || .3, t + .02);
-    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-    o.connect(g); g.connect(this.master);
-    o.start(t); o.stop(t + dur + .05);
+  texture(duration,frequency,volume,type='lowpass'){
+    if(!this.ctx||!this.on) return;
+    const c=this.ctx,t=c.currentTime,source=c.createBufferSource();
+    source.buffer=this.noise;
+    const filter=c.createBiquadFilter();
+    filter.type=type;
+    filter.frequency.value=frequency;
+    const gain=c.createGain();
+    gain.gain.setValueAtTime(.0001,t);
+    gain.gain.linearRampToValueAtTime(volume,t+.016);
+    gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+    source.connect(filter).connect(gain).connect(this.master);
+    source.start(t,Math.random()*1.5);
+    source.stop(t+duration);
   },
-  chime(){ this.tone(880, .9, 'sine', .3); setTimeout(() => this.tone(1320, .7, 'sine', .16), 90); },
-  soft(){ this.tone(660, .5, 'sine', .16); },
-  thud(){ this.tone(96, .5, 'sine', .4, 48); },
-  whoosh(){ this.tone(180, 1.1, 'triangle', .12, 620); },
+  tick(){
+    if(!this.ctx||this.ctx.state!=='running') return;
+    const t=this.ctx.currentTime;
+    const scene=vision?.inside?(vision.found>=3?'dawn':'sea'):encounter.phase==='fight'?'fight':
+      State.screen!=='game'?'menu':player.x>7520?'village':'forest';
+    const preset=soundscapes[scene];
+    const quiet=pauseMenu.open||!!prologueFrame;
+    this.music.gain.setTargetAtTime(quiet?.09:State.dialog?.24:.50,t,.3);
+    this.windFilter.frequency.setTargetAtTime(preset.air,t,.45);
+    const swell=scene==='sea'?.65+.35*Math.sin(t*1.28):1;
+    this.windGain.gain.setTargetAtTime(quiet?0:preset.noise*swell,t,.18);
+    if(scene!==this.scene){
+      this.scene=scene;
+      this.beat=0;
+      this.nextBeat=t+.12;
+    }
+    if(!quiet && this.on && t>=this.nextBeat){
+      const step=this.beat++;
+      const chord=preset.chords[Math.floor(step/4)%preset.chords.length];
+      const hz=note=>440*2**((note-69)/12);
+      if(step%4===0){
+        chord.forEach(note=>this.tone(hz(note),preset.beat*3.7,'sine',.07,0,t,this.music));
+      }
+      if(scene==='fight'){
+        this.tone(71,.21,'triangle',step%4===0?.18:.085,43,t,this.music);
+      }else if(step%4!==3){
+        const note=chord[[1,2,0][step%4]]+12;
+        this.tone(hz(note),preset.beat*1.6,'sine',.085,0,t,this.music);
+      }
+      this.nextBeat=t+preset.beat;
+    }
+    if(!quiet && State.screen==='game' && !vision && !entrance && !State.dialog &&
+       encounter.phase!=='intro' && player.moving && !player.height && t>=this.nextStep){
+      this.texture(.12,player.running?850:580,player.running?.12:.075);
+      this.nextStep=t+(player.running?.17:.29);
+    }
+  },
+  chime(){
+    if(!this.ctx) return;
+    const t=this.ctx.currentTime;
+    [523.25,659.25,783.99].forEach((note,i)=>this.tone(note,.72,'sine',.13,0,t+i*.085));
+  },
+  soft(){ this.tone(495,.16,'sine',.115,660); },
+  thud(){ this.tone(104,.29,'triangle',.21,45);this.texture(.21,340,.19); },
+  whoosh(){ this.texture(.27,760,.14,'bandpass');this.tone(220,.22,'sine',.06,390); },
+  slash(stage){
+    this.texture(.23+stage*.045,1050+stage*360,.14+stage*.035,'bandpass');
+    this.tone(285+stage*95,.21,'triangle',.075,120+stage*60);
+  },
   toggle(){
-    this.on = !this.on;
-    if (this.master) this.master.gain.value = this.on ? .17 : 0;
-    el.soundBtn.classList.toggle('off', !this.on);
-    $('#menuAudio').setAttribute('aria-pressed', String(this.on));
-    $('#menuAudio').textContent = this.on ? '声音开启' : '声音关闭';
-    if (this.on) this.soft();
+    this.on=!this.on;
+    if(this.on) this.init();
+    if(this.master) this.master.gain.setTargetAtTime(this.on?.38:0,this.ctx.currentTime,.05);
+    el.soundBtn.classList.toggle('off',!this.on);
+    $('#menuAudio').setAttribute('aria-pressed',String(this.on));
+    $('#menuAudio').textContent=this.on?'声音开启':'声音关闭';
+    if(this.on) this.soft();
   }
 };
 
@@ -3199,7 +3476,7 @@ addEventListener('keydown', e => {
 
 });
 function beginStrike(kind,button=null){
-  if(State.screen!=='game' || entrance || State.dialog || vision) return;
+  if(State.screen!=='game' || entrance || State.dialog || vision || encounter.phase==='intro' || encounter.heroHit>0) return;
   if(strike){
     if(kind==='sword' && strike.kind==='sword' && strike.combo<2){
       strike.queued=true;
@@ -3245,6 +3522,8 @@ addEventListener('mouseup',releaseBeam);
 
 /* ---------------- 交互点 ---------------- */
 const INTERACTS = [
+  {id:'reviveFlower',x:flowerRestX,r:110,mode:'press',label:'消耗一格灯芯唤醒花灵',enabled:()=>encounter.phase==='cleared'&&!encounter.revived,act:reviveFlower},
+  {id:'talkFlower',x:flowerRestX,r:110,mode:'press',label:'与花灵交谈',enabled:()=>encounter.revived&&encounter.revival>=1,act:talkFlower},
   { id:'gate',x:openingGateX,r:135,mode:'press',label:'升降石门',enabled:()=>!entrance,act:toggleOpeningGate },
   { id: 'warden', x: POI.warden, r: 150, mode: 'press', label: '与光舟者交谈', enabled: () => !State.flags.visionComplete, act: actWarden },
   { id: 'heart', x: POI.heart, r: 160, mode: 'press', label: '查看心灯', enabled: () => !State.flags.woven, act: startWeave }
@@ -3487,7 +3766,12 @@ addEventListener('message',event=>{
      event.data!=='weiguang:prologue-complete') return;
   prologueFrame.remove();
   prologueFrame=null;
-  beginWorld();
+  const handoff=$('#forestHandoff');
+  handoff.hidden=false;
+  setTimeout(()=>{
+    handoff.hidden=true;
+    beginWorld();
+  },reduceMotion.matches?250:1800);
 });
 function beginWorld(){
   State.screen = 'game';
@@ -3614,13 +3898,14 @@ function update(dt){
 
   if (State.screen === 'game'){
     if(entrance){ updateEntrance(dt); return; }
+    if(updateForestEncounter(dt)) return;
     const gateStep=clamp(gateMotion.target-gateMotion.position,-dt/gateRiseDuration,dt/gateRiseDuration);
     gateMotion.position+=gateStep;
     if(gateMotion.debrisTime!==null){
       gateMotion.debrisTime+=dt;
       if(gateMotion.debrisTime>2) gateMotion.debrisTime=null;
     }
-    const canMove = !State.dialog && strike?.kind!=='sword';
+    const canMove = !State.dialog && strike?.kind!=='sword' && encounter.heroHit<=0;
     let mx = 0;
     if (keys.has('a') || keys.has('arrowleft')) mx -= 1;
     if (keys.has('d') || keys.has('arrowright')) mx += 1;
@@ -3686,10 +3971,12 @@ function update(dt){
         const scale=H/820;
         const reach=beam?beamTravel():head?47:sword.reach;
         const height=beam?beamHand().y:head?-48:sword.height;
+        hitForestMonster(reach*scale,strike.dir,strike.kind);
         const impactX=player.x+reach*strike.dir*scale;
         const impactY=groundAt(player.x)+(height-player.height)*scale;
         if(!beam) burst(impactX,impactY,head?GLOW.gold:GLOW.white,head?10:8,head?85:74,24);
         if(head) Sfx.thud();
+        else if(sword) Sfx.slash(strike.combo);
         else Sfx.whoosh();
       }
       if(sword && strike.queued && strike.elapsed>=duration-.095){
@@ -3740,6 +4027,7 @@ function frame(now){
   const dt = Math.min(.05, Math.max(0, (now - lastT) / 1000));
   lastT = now;
   if(!pauseMenu.open) update(dt);
+  Sfx.tick();
   if (State.screen !== 'cover') render();
   requestAnimationFrame(frame);
 }
