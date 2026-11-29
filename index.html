@@ -773,6 +773,8 @@ const beamImpact=.105;
 const beamChargeTime=.80;
 const beamVisualImpact=.43;
 const beamReach=182;
+const runCycleArt=new Image();
+runCycleArt.src='./微光行旅/主角疾跑六帧.png';
 const actionArt = new Image();
 actionArt.src = './微光行旅/头撞与疾跑.png';
 const runJumpArt = new Image();
@@ -1779,6 +1781,19 @@ function drawActionPose(index, sceneScale, direction){
   ctx.restore();
   return true;
 }
+function drawRunCycle(s){
+  if(!runCycleArt.naturalWidth) return false;
+  const frame=Math.floor(player.walk*6)%6;
+  const unit=86*s/395;
+  const cell=512;
+  const anchor=[260,246,240,259,246,240][frame];
+  ctx.save();
+  ctx.scale(player.dir,1);
+  ctx.drawImage(runCycleArt,(frame%3)*cell,Math.floor(frame/3)*cell,cell,cell,
+    -anchor*unit,-442*unit,cell*unit,cell*unit);
+  ctx.restore();
+  return true;
+}
 function drawRunningJump(s,opacity){
   if(!runJumpArt.complete || !runJumpArt.naturalWidth) return false;
   const scale=.115*s;
@@ -2019,7 +2034,7 @@ function drawHeroArt(s, idleFacing=player.dir){
     const frame=strike.elapsed<.12 || strike.elapsed>.33?0:1;
     if(drawActionPose(frame,s,strike.dir)) return true;
   }else if(player.running && !player.height && !player.turn && !player.land && !strike){
-    if(drawActionPose(2+Math.floor(player.walk*2),s,player.dir)) return true;
+    if(drawRunCycle(s) || drawActionPose(2+Math.floor(player.walk*2),s,player.dir)) return true;
   }
   if(!heroPose.complete || !heroPose.naturalWidth) return false;
   const airborne=player.height>0;
