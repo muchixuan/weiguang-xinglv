@@ -464,11 +464,23 @@ body.in-vision #hud{visibility:hidden}
 }
 #interactivePrologue{position:fixed;inset:0;width:100%;height:100%;border:0;
   z-index:80;background:#050912}
+#pauseMenu{width:min(320px,calc(100vw - 36px));padding:24px;border:1px solid #7d96ad;
+  border-radius:18px;background:#142033;color:#f2e7cf;font-family:var(--game-font)}
+#pauseMenu::backdrop{background:#060a13b8;backdrop-filter:blur(4px)}
+#pauseMenu h2{margin:0 0 16px}
+#pauseMenu button{display:block;width:100%;padding:9px;margin-top:8px;font:inherit;color:inherit;
+  background:#25364d;border:1px solid #63748d;border-radius:8px}
 </style>
 </head>
 <body class="is-cover">
 
 <canvas id="stage"></canvas>
+<dialog id="pauseMenu" aria-labelledby="pauseTitle">
+  <h2 id="pauseTitle">旅途暂停</h2>
+  <button id="pauseResume" type="button">继续游戏</button>
+  <button id="pauseRestart" type="button">从雾林开场重新开始</button>
+  <button id="pauseHome" type="button">返回首页</button>
+</dialog>
 <div id="visionVeil" aria-hidden="true"></div>
 <div id="visionFlash" aria-hidden="true"></div>
 <section id="visionMemory" aria-labelledby="visionMemoryTitle" hidden>
@@ -3091,7 +3103,36 @@ const Sfx = {
 const keys = new Set();
 let pointerHold = false;
 
+const pauseMenu=$('#pauseMenu');
+function closePause(){
+  if(pauseMenu.open) pauseMenu.close();
+  keys.clear();
+}
+function returnToCover(restart){
+  const target=new URL(location.href);
+  target.search='';
+  target.hash='';
+  if(restart) target.searchParams.set('from','prologue');
+  location.assign(target.href);
+}
+$('#pauseResume').onclick=closePause;
+$('#pauseRestart').onclick=()=>returnToCover(true);
+$('#pauseHome').onclick=()=>returnToCover(false);
+pauseMenu.addEventListener('cancel',event=>{event.preventDefault();closePause();});
+addEventListener('keydown',event=>{
+  if(State.screen!=='game' || event.key!=='Escape' || $('#cover-help').open) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if(event.repeat) return;
+  if(pauseMenu.open) closePause();
+  else{
+    keys.clear();
+    pauseMenu.showModal();
+    $('#pauseResume').focus();
+  }
+},true);
 addEventListener('keydown', e => {
+  if(pauseMenu.open) return;
   const k = e.key.toLowerCase();
   if ($('#cover-help').open) return;
   if(vision){
@@ -3683,7 +3724,7 @@ let lastT = performance.now();
 function frame(now){
   const dt = Math.min(.05, Math.max(0, (now - lastT) / 1000));
   lastT = now;
-  update(dt);
+  if(!pauseMenu.open) update(dt);
   if (State.screen !== 'cover') render();
   requestAnimationFrame(frame);
 }

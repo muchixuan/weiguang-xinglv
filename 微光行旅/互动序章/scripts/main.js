@@ -32,15 +32,15 @@
 
   /* 每幕数据：说话者、章节、解说、按钮文案、舞台背景画片 */
   const DATA = [
-    { name: "微光行途", chapter: "封面", text: "执念成雾，记忆成星。启程，走进七幕被迷雾掩埋的记忆。", next: "启程", bg: "assets/cover.jpg" },
-    { name: "旁白", chapter: "第一幕 · 执念生雾", text: "当人被遗憾与误解困住，心底的执念，便会化作茫茫大雾，包裹住内心的世界。", next: "继续", bg: "assets/styled-01.png" },
-    { name: "旁白", chapter: "第二幕 · 记忆碎裂", text: "大雾会撕碎完整的记忆，过往被撕裂，化为一张张轻盈的记忆鳞页，散落在迷雾之中。", next: "继续", bg: "assets/styled-02.png" },
-    { name: "旁白", chapter: "第三幕 · 困于自我", text: "被迷雾吞噬的生灵，困在自己编织的偏见里，成为守忆者。它们独自停留在痛苦的回忆中，无法与自己和解。", next: "继续", bg: "assets/styled-03.png" },
-    { name: "引光者", chapter: "第四幕 · 引光者", text: "而你，是引光者。掌心握着一缕微光，拥有踏入这片精神迷雾的力量。", next: "继续", bg: "assets/styled-04.png" },
-    { name: "引光者", chapter: "第五幕 · 雾中寻忆", text: "走进这片迷雾，在真假交错的光斑之间，寻找藏匿的记忆鳞页。", next: "继续", bg: "assets/styled-05.png" },
-    { name: "旁白", chapter: "第六幕 · 拼凑真相", text: "收集散落的鳞页，理清时间线。只有排对记忆的顺序，才能看见被执念掩盖的真相。", next: "继续", bg: "assets/styled-06.png" },
-    { name: "旁白", chapter: "第七幕 · 和解新生", text: "当真相显现，迷雾散去。守忆者终将读懂过往，与自己和解，获得新生。", next: "继续", bg: "assets/styled-07.png" },
-    { name: "你，就是引光者", chapter: "尾声", text: "烛，提起你的灯。雾林深处，一扇沉睡的石门正等着这点微光。", next: "踏入雾林", bg: "assets/styled-07.png" }
+    { name: "微光行旅", chapter: "封面", text: "点起一盏灯，走进雾林。", next: "启程", bg: "assets/cover.jpg" },
+    { name: "旁白", chapter: "第一幕 · 大地失光", text: "很久以前，光从大地上消失了。只剩几处微光，藏在古老的石头与灯里。", next: "继续", bg: "assets/styled-01.png" },
+    { name: "旁白", chapter: "第二幕 · 雾中失声", text: "失去光的地方，日子慢慢混在一起。一些人连自己的名字都快想不起来了。", next: "继续", bg: "assets/styled-02.png" },
+    { name: "旁白", chapter: "第三幕 · 旧日光河", text: "雾林里曾有一条光河。守光人渡点着灯，循着两岸回应的光纹送人过河。", next: "继续", bg: "assets/styled-03.png" },
+    { name: "灯芯苏醒", chapter: "第四幕 · 灯芯苏醒", text: "你叫烛，是灯芯里最后一点醒来的生命。提上灯，去看看石门外还有谁在等。", next: "继续", bg: "assets/styled-04.png" },
+    { name: "灯芯苏醒", chapter: "第五幕 · 雾林旧道", text: "雾林旧道的尽头有一座断桥。桥边的心灯暗了很久，或许还有人记得怎么点亮它。", next: "继续", bg: "assets/styled-05.png" },
+    { name: "旁白", chapter: "第六幕 · 雾中回声", text: "雾里偶尔传来桨声。那是渡的记忆，循着水上浮起的光，才能听到他没说完的话。", next: "继续", bg: "assets/styled-06.png" },
+    { name: "旁白", chapter: "第七幕 · 对岸微光", text: "灯纹总要有另一道光回应，才能把路接到对岸。至于雾里的人，等你亲自去见。", next: "继续", bg: "assets/styled-07.png" },
+    { name: "灯芯醒了", chapter: "尾声", text: "烛，提起你的灯。雾林深处，一扇沉睡的石门正等着这点微光。", next: "踏入雾林", bg: "assets/styled-07.png" }
   ];
 
   let index = 0;
@@ -72,14 +72,14 @@
   });
 
   /* ---------- 1b. 封面入口面板：幕次 / 影像 ---------- */
-  const CHAPTER_NAMES = ["封面", "执念生雾", "记忆碎裂", "困于自我", "引光者", "雾中寻忆", "拼凑真相", "和解新生", "尾声"];
+  const CHAPTER_NAMES = ["封面", "大地失光", "雾中失声", "旧日光河", "灯芯苏醒", "雾林旧道", "雾中回声", "对岸微光", "尾声"];
   const THUMBS = [
     "assets/cover.jpg",
     "assets/styled-01.png", "assets/styled-02.png", "assets/styled-03.png",
     "assets/styled-04.png", "assets/styled-05.png", "assets/styled-06.png",
     "assets/styled-07.png", "assets/styled-07.png"
   ];
-  const GALLERY_TITLES = ["执念生雾", "记忆碎裂", "困于自我", "引光者", "雾中寻忆", "拼凑真相", "和解新生"];
+  const GALLERY_TITLES = ["大地失光", "雾中失声", "旧日光河", "灯芯苏醒", "雾林旧道", "雾中回声", "对岸微光"];
 
   CHAPTER_NAMES.forEach(function (name, i) {
     const card = document.createElement("button");
